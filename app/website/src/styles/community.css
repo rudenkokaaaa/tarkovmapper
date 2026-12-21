@@ -1,44 +1,59 @@
-.community-section {
-  padding-block: 70px;
-  background: #10131b;
-  border-block: 1px solid #ffffff12;
+.discord-float {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 20;
+  width: min(270px, calc(100vw - 28px));
+  animation: discord-bob 5s ease-in-out infinite;
 }
 
-.community-card {
+.discord-float a {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 35px;
-  padding: clamp(26px, 4vw, 46px);
-  border: 1px solid #53598e;
-  border-radius: 16px;
-  background: radial-gradient(circle at 100% 0, #5865f240, transparent 45%), #171b2b;
-}
-
-.community-card h2 {
-  margin: 12px 0;
-  font-size: clamp(28px, 3vw, 42px);
-}
-
-.community-card p {
-  max-width: 600px;
-  color: #aeb1c5;
-  font-size: 14px;
-}
-
-.discord-button {
-  justify-content: center;
   gap: 12px;
-  flex-shrink: 0;
-  background: #5865f2;
-  color: white;
-  white-space: nowrap;
+  min-height: 70px;
+  padding: 12px 16px;
+  border: 1px solid #aeb8ff;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #5865f2, #3946b6);
+  box-shadow: 0 12px 32px #000b, 0 0 20px #5865f28c;
+  color: #fff;
+  transition: box-shadow .2s, transform .2s;
 }
 
-.discord-button:hover { background: #7280ff; }
-.discord-button svg { width: 23px; height: 23px; }
+.discord-float a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 38px #000b, 0 0 28px #8290ffae;
+}
+
+.discord-float a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.discord-float svg { width: 30px; height: 30px; flex-shrink: 0; }
+.discord-float-copy { flex: 1; }
+.discord-float-copy strong, .discord-float-copy small { display: block; }
+.discord-float-copy strong { font-size: 15px; }
+.discord-float-copy small { margin-top: 3px; color: #e7e8ff; font-size: 11px; }
+
+@keyframes discord-bob {
+  0%, 78%, 100% { transform: translateY(0); }
+  85% { transform: translateY(-7px); }
+  92% { transform: translateY(0); }
+}
+
+.discord-float:hover, .discord-float:focus-within { animation-play-state: paused; }
+.site-footer { padding-bottom: 90px; }
 
 @media (max-width: 700px) {
-  .community-card { flex-direction: column; align-items: flex-start; }
-  .discord-button { width: 100%; }
+  .discord-float {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 154px;
+  }
+  .discord-float a { min-height: 62px; padding: 10px 12px; }
+  .discord-float svg { width: 25px; height: 25px; }
+  .discord-float-copy strong { font-size: 12px; }
+  .discord-float-copy small, .discord-float a > span:last-child { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .discord-float { animation: none; }
 }

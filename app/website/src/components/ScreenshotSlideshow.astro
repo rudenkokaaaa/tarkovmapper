@@ -1,0 +1,97 @@
+---
+const slides = [
+  { file: 'overlay-map.png', width: 1256, height: 815, title: 'Карта Таможни', alt: 'Карта Таможни с выходами и инструментами маршрута в Tarkov Squad Mapper' },
+  { file: 'overlay-map-detail.png', width: 1271, height: 825, title: 'Карта и маршруты', alt: 'Карта Таможни с метками выходов и маршрутом' },
+  { file: 'overlay-markers.png', width: 1266, height: 830, title: 'Отметки на карте', alt: 'Настройка категорий отметок: выходы, переходы, боссы и контейнеры' },
+  { file: 'shared-raid.png', width: 1269, height: 823, title: 'Совместный рейд', alt: 'Совместный рейд с локациями, участниками и целями' },
+  { file: 'quest-helper.png', width: 1271, height: 822, title: 'Помощник по заданиям', alt: 'Список заданий, цели и русскоязычная инструкция' },
+  { file: 'minimap.png', width: 345, height: 357, title: 'Мини-карта', alt: 'Круглая мини-карта с точками и названиями мест' },
+];
+---
+
+<section class="section screenshot-section" id="screens" aria-labelledby="screens-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="kicker">СКРИНШОТЫ ПРИЛОЖЕНИЯ</span>
+      <h2 id="screens-title">Так выглядит Mapper в работе.</h2>
+      <p>Настоящие экраны приложения: карта, метки, совместный рейд, задания и мини-карта.</p>
+    </div>
+    <div class="slideshow" aria-roledescription="слайд-шоу" aria-label="Скриншоты Tarkov Squad Mapper">
+      <div class="slideshow-stage">
+        {slides.map((slide, index) => (
+          <figure class:list={['slideshow-slide', { 'is-active': index === 0 }]} aria-hidden={index === 0 ? 'false' : 'true'}>
+            <img src={`/screens/${slide.file}`} width={slide.width} height={slide.height} alt={slide.alt} loading="lazy" decoding="async" />
+            <figcaption>{slide.title}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <div class="slideshow-controls">
+        <button type="button" class="slideshow-arrow" data-step="-1" aria-label="Предыдущий скриншот">←</button>
+        <div class="slideshow-dots" aria-label="Выбрать скриншот">
+          {slides.map((slide, index) => (
+            <button type="button" class:list={['slideshow-dot', { 'is-active': index === 0 }]} data-slide={index}
+              aria-label={`Скриншот ${index + 1} из ${slides.length}: ${slide.title}`} aria-current={index === 0 ? 'true' : 'false'} />
+          ))}
+        </div>
+        <button type="button" class="slideshow-arrow" data-step="1" aria-label="Следующий скриншот">→</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const carousel = document.querySelector('.slideshow');
+  if (carousel) {
+    const slides = [...carousel.querySelectorAll('.slideshow-slide')];
+    const dots = [...carousel.querySelectorAll('.slideshow-dot')];
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let active = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let visible = false;
+    let hovered = false;
+
+    function show(index: number) {
+      active = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => {
+        slide.classList.toggle('is-active', i === active);
+        slide.setAttribute('aria-hidden', String(i !== active));
+      });
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === active);
+        dot.setAttribute('aria-current', String(i === active));
+      });
+    }
+
+    function stop() {
+      if (timer !== undefined) clearInterval(timer);
+      timer = undefined;
+    }
+
+    function start() {
+      stop();
+      if (visible && !hovered && !document.hidden && !motion.matches && !carousel?.contains(document.activeElement)) {
+        timer = setInterval(() => show(active + 1), 5000);
+      }
+    }
+
+    carousel.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => {
+      show(active + Number((button as HTMLElement).dataset.step));
+      start();
+    }));
+    dots.forEach((dot, index) => dot.addEventListener('click', () => {
+      show(index);
+      start();
+    }));
+    carousel.addEventListener('mouseenter', () => { hovered = true; stop(); });
+    carousel.addEventListener('mouseleave', () => { hovered = false; start(); });
+    carousel.addEventListener('focusin', stop);
+    carousel.addEventListener('focusout', () => setTimeout(start, 0));
+    document.addEventListener('visibilitychange', start);
+    motion.addEventListener('change', start);
+    const observer = new IntersectionObserver(entries => {
+      visible = entries[0].isIntersecting;
+      start();
+    }, { threshold: 0.25 });
+    observer.observe(carousel);
+  }
+</script>

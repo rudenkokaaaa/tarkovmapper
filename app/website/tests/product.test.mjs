@@ -25,5 +25,10 @@ test('product landing builds offline and downloads our own Windows package',asyn
     assert.ok(bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),`invalid PNG ${name}`);
   }
   assert.ok(homepage.includes('https://discord.gg/usVaDBzqg9'));
-  assert.match(homepage,/Вступить в Discord/);
+  assert.ok(homepage.indexOf('id="screens"')>homepage.indexOf('final-cta'),'slideshow belongs in the last page section');
+  assert.ok(homepage.indexOf('id="screens"')<homepage.indexOf('</main>'),'slideshow must be above the footer');
+  assert.match(homepage,/class="discord-float"/);
+  assert.match(homepage,/Наш Discord/);
+  const downloadWithDiscord=await readFile(join(output,'download/index.html'),'utf8');
+  assert.ok(downloadWithDiscord.includes('https://discord.gg/usVaDBzqg9'));
 });
