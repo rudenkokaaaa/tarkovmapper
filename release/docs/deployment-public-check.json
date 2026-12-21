@@ -1,0 +1,14 @@
+{
+  "health": {
+    "protocolVersion": "2",
+    "status": "healthy",
+    "time": "2026-12-16T10:45:50Z",
+    "version": "1.0.0"
+  },
+  "httpsCertificateVerified": true,
+  "invalidTokenWSS": 401,
+  "productionAccountsCreated": 0,
+  "productionDataWritten": false,
+  "unauthorizedREST": 401,
+  "unauthorizedWSS": 401
+}

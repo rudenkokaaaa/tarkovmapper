@@ -1,0 +1,45 @@
+# Local credentials and live-test artifacts must never be published.
+/tools/ssh-deploy/
+/test-runtime/
+
+# Downloaded toolchains and caches; keep project maintenance scripts.
+/tools/*
+!/tools/*.py
+/upstream/
+
+# Generated release packages (source and documentation stay in Git).
+/release/windows/*.exe
+/release/client-publish/
+/release/website/
+/release/*.tar.gz
+/release/*.zip
+
+# Dependencies, temporary builds and local state.
+node_modules/
+dist/
+.astro/
+.beta-test-*/
+__pycache__/
+*.pyc
+*.log
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.pfx
+*.p12
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+account.dat
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.codex/
+.agents/
+.aws/

@@ -1,0 +1,19 @@
+[Unit]
+Description=Tarkov Squad Mapper party server
+After=network.target
+
+[Service]
+Type=simple
+User=tarkov-squad
+Group=tarkov-squad
+WorkingDirectory=/opt/tarkov-squad
+ExecStart=/opt/tarkov-squad/party-server -listen 127.0.0.1 -port 8765 -data /var/lib/tarkov-squad
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/tarkov-squad
+
+[Install]
+WantedBy=multi-user.target

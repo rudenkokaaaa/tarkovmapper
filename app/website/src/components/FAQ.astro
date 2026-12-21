@@ -1,0 +1,156 @@
+---
+export const faqs = [
+  {
+    question: "What is Tarkov Nexus?",
+    answer: "Tarkov Nexus is a free, open-source Windows app for Escape from Tarkov. It reads coordinates from screenshot filenames and updates your tarkov.dev marker each time you take an in-game screenshot, usually with PrintScreen. It shows your latest recorded position, not continuous movement between screenshots."
+  },
+  {
+    question: "Which Tarkov maps are supported?",
+    answer: "Every map in Escape from Tarkov is supported, including Customs, Woods, Shoreline, Lighthouse, Reserve, Streets of Tarkov, Interchange, Factory, The Lab, and Ground Zero. Tarkov Nexus auto-detects the map you load into, so there is no manual selection required."
+  },
+  {
+    question: "How do I see my position on the Tarkov map?",
+    answer: "Install Tarkov Nexus, open tarkov.dev in your browser, and paste your Remote ID into the app. Once you load into a raid, press PrintScreen to take a screenshot and your live position marker will appear on the tarkov.dev map at your exact coordinates."
+  },
+  {
+    question: "Is Tarkov Nexus a cheat or against the rules?",
+    answer: 'Tarkov Nexus reads screenshot filenames for position and local game logs for map detection. It does not inject code, read game memory, or modify the game client. That does not guarantee approval under Battlestate Games rules or protection from anti-cheat action. Read <a href="https://tarkov.nexus/is-it-safe/">how the app works and its safety limitations</a> before using it.'
+  },
+  {
+    question: "Is Tarkov Nexus free?",
+    answer: "Yes. Tarkov Nexus is 100% free and open-source. There are no subscriptions, no ads, and no paywalls."
+  },
+  {
+    question: "Does it work with the tarkov.dev map?",
+    answer: "Yes. Tarkov Nexus is built specifically to sync your live position to the tarkov.dev interactive map. Your marker updates each time you take an in-game screenshot."
+  },
+  {
+    question: "Can I share my position with my squad?",
+    answer: 'Yes. Create or join a party room and share its code with teammates. Use the hosted party service or self-host the open-source server. Each player shares their latest screenshot position, rather than continuous movement. See the <a href="https://tarkov.nexus/squad-map/">squad map sharing guide</a>.'
+  },
+  {
+    question: "What are the system requirements?",
+    answer: "Windows 10 or 11 (64-bit), an installed copy of Escape from Tarkov, and any modern web browser to view the tarkov.dev map."
+  },
+  {
+    question: "Does Tarkov Nexus upload my screenshots?",
+    answer: "Screenshot images are processed locally, not uploaded for position tracking. Parsed position data is sent to your paired map. If you join a party, the room also receives your chosen display name, active map, coordinates, and heading. Optional integrations make their own network requests; the app is not entirely offline."
+  },
+  {
+    question: "Does Tarkov Nexus track quests on the map?",
+    answer: "Yes. Optional TarkovTracker integration syncs your quest progress so you can see active quest objectives directly on the tarkov.dev map alongside your live position."
+  }
+];
+---
+
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="section-header section-header--center reveal">
+      <span class="eyebrow">FAQ</span>
+      <h2>Tarkov Map Tracker FAQ</h2>
+      <p>Common questions about live position tracking on the Escape from Tarkov map</p>
+    </div>
+
+    <div class="faq-list">
+      {faqs.map((item, i) => (
+        <details class="faq-item reveal" style={`--reveal-delay: ${Math.min(i, 6) * 40}ms`} data-question={item.question}>
+          <summary>
+            <span>{item.question}</span>
+            <svg class="faq-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" width="20" height="20">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </summary>
+          <div class="faq-answer">
+            <p set:html={item.answer}></p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq {
+    padding: 5rem 0 7rem;
+  }
+
+  .faq-list {
+    max-width: 800px;
+    margin: 3rem auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .faq-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+
+  .faq-item[open] {
+    border-color: var(--neon-green, #58f287);
+  }
+
+  .faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    user-select: none;
+  }
+
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-chevron {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .faq-item[open] .faq-chevron {
+    transform: rotate(180deg);
+  }
+
+  .faq-answer {
+    padding: 0 1.5rem 1.5rem;
+    color: var(--text-secondary);
+    line-height: 1.65;
+  }
+
+  .faq-answer p {
+    margin: 0;
+  }
+
+  .faq-answer :global(a) {
+    color: var(--text-primary);
+    text-underline-offset: 0.2em;
+  }
+
+  .faq-answer :global(a:hover) {
+    color: var(--neon-green);
+  }
+
+  @media (max-width: 640px) {
+    .faq {
+      padding: 3rem 0;
+    }
+    .faq-item summary {
+      font-size: 0.98rem;
+      padding: 1rem 1.25rem;
+    }
+    .faq-answer {
+      padding: 0 1.25rem 1.25rem;
+    }
+  }
+</style>

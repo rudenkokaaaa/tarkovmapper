@@ -1,0 +1,12 @@
+{
+  "pid": 8392,
+  "exe": "release/windows/TarkovSquadMapper.exe",
+  "sha256": "A74B85B6E8518E9AD54EFC1DB64AA8EF847014F8B485C823154F4634B7FFE4A1",
+  "stateStatus": 200,
+  "mapStatus": 200,
+  "workingSetBytes": 40308736,
+  "privateMemoryBytes": 27418624,
+  "cpuSeconds": 0.140625,
+  "observationSeconds": 6.97,
+  "gameTested": false
+}

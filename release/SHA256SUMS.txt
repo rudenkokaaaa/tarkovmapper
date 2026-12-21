@@ -1,0 +1,1 @@
+c781abcd768f3d38a064c4fa34e0808e3c121c348f49e1a176bb76fe66a3164b  windows/TarkovSquadMapper.exe

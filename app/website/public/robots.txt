@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tarkov.koddona.ru/sitemap-index.xml

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Tarkov Squad Mapper">
+  <path fill="#10131c" d="M128 8 229 66v124l-101 58L27 190V66z"/>
+  <path fill="none" stroke="#7568f7" stroke-width="8" stroke-linejoin="round" d="M128 15 222 69v117l-94 54-94-54V69z"/>
+  <path fill="#242941" d="m63 198 13-38 27-16h50l27 16 13 38-65 38z"/>
+  <path fill="#6b61dc" d="m76 161 27-17h50l27 17-11 38-41 23-41-23z"/>
+  <path fill="#131826" d="m91 169 20 9 17 19 17-19 20-9-8 33-29 17-29-17z"/>
+  <path fill="#7568f7" d="M74 81 92 48l36-14 36 14 18 33-8 37-19 34h-54l-19-34z"/>
+  <path fill="#252a43" d="m80 85 15-30 33-12 33 12 15 30-10 33-18 25h-40l-18-25z"/>
+  <path fill="#10131c" d="m91 91 19-16 18 4 18-4 19 16-8 26-11 21h-36l-11-21z"/>
+  <path fill="#343b55" d="m103 113 25-7 25 7-7 24h-36z"/>
+  <path fill="#0c101a" d="m96 94 32 7 32-7-8 18-24 6-24-6z"/>
+  <path fill="#8fe1d1" d="m101 98 21 5-11 5-14-4zm54 0-21 5 11 5 14-4z"/>
+  <path fill="#7568f7" d="m111 140 17 9 17-9-7 18-10 9-10-9z"/>
+  <path fill="#121723" d="M67 82h20v42H67zm102 0h20v42h-20z"/>
+  <path fill="#8a7fff" d="M65 88h15v30H65zm111 0h15v30h-15z"/>
+  <path fill="none" stroke="#8fe1d1" stroke-width="4" stroke-linecap="round" d="M191 111v16l-20 11"/>
+  <circle cx="169" cy="139" r="5" fill="#8fe1d1"/>
+</svg>

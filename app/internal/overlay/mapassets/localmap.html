@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Карта — Tarkov Squad Mapper</title>
+<style>
+html,body{height:100%;margin:0;background:#10151d;color:#edf0e7;font:13px system-ui;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+button[aria-pressed="true"]{background:#776027;border-color:#ffce54}.tools{flex-wrap:wrap;position:absolute;top:10px;left:10px;display:flex;gap:6px;align-items:center;background:#10151def;border:1px solid #536054;border-radius:8px;padding:5px;max-width:calc(100% - 32px)}select,button{background:#273128;border:1px solid #647064;color:#eef3e9;border-radius:5px;padding:5px;cursor:pointer}select{max-width:145px}.status{position:absolute;bottom:8px;left:8px;right:8px;background:#10151de8;border-radius:5px;padding:5px 8px;color:#c5cfbf;font-size:11px;pointer-events:none}.attribution{float:right;color:#c5cfbf}.poi-popup{position:absolute;right:10px;top:54px;width:min(260px,calc(100% - 36px));padding:12px;border:1px solid #647064;border-radius:8px;background:#151e19f5;box-shadow:0 6px 20px #0008;overflow-wrap:anywhere}.poi-popup[hidden]{display:none}.poi-popup strong{display:block;color:#ecdfad;margin:0 24px 8px 0}.poi-popup p{margin:5px 0;color:#d4dfd1}.poi-popup button{position:absolute;right:6px;top:6px}
+.mini-map .tools,.mini-map .status,.mini-map .poi-popup{display:none!important}
+</style></head><body>
+<canvas id="terrain" style="position:absolute;inset:0;pointer-events:none"></canvas><canvas id="map" style="position:absolute;inset:0"></canvas><div class="tools"><select id="mapSelect" aria-label="Локация"></select><button id="fit" title="Показать всю карту">⊞</button><button id="center" title="Центрировать на игроке">◎</button><button id="route-draw" aria-label="Рисовать маршрут" aria-pressed="false" title="Рисовать маршрут">✎ Рисовать маршрут</button><button id="route-undo" title="Удалить последнюю линию у всех">↶</button><button id="route-clear" title="Очистить маршрут на этой карте у всех">Очистить</button></div><section id="poi-popup" class="poi-popup" hidden aria-live="polite"><button id="poi-close" aria-label="Закрыть">×</button><strong id="poi-title"></strong><p id="poi-name"></p><p id="poi-detail"></p></section><div class="status"><span id="status">Загрузка…</span><span id="attribution" class="attribution"></span></div>
+<script>
+'use strict';
+const canvas=document.getElementById('map'),terrain=document.getElementById('terrain'),ctx=terrain.getContext('2d'),select=document.getElementById('mapSelect');
+let visiblePoints=[];const categoryIcons={extracts:'В',transits:'↔',spawns:'П',bosses:'☠',lootContainers:'▣',switches:'⚡',hazards:'!'};const categoryNames={extracts:'Выход',transits:'Переход',spawns:'Точка появления',bosses:'Босс',lootContainers:'Контейнер',switches:'Переключатель',hazards:'Опасность'};let poiMaps=[],layers={}; try{layers=JSON.parse(localStorage.getItem('tarkov-map-layers-v1')||'{}')}catch(_){};if(!Object.hasOwn(layers,'extracts'))layers.extracts=true; fetch('/nexus/poi-data').then(r=>r.json()).then(d=>{poiMaps=Array.isArray(d.maps)?d.maps:Object.values(d.maps||{});draw()}).catch(()=>{});
+let taskCatalog=[],selectedQuest='';fetch('/nexus/task-data').then(r=>r.json()).then(d=>{taskCatalog=d.tasks||[];draw()}).catch(()=>{});
+const miniFollow=new URLSearchParams(location.search).get('follow')==='1';
+if(miniFollow)document.documentElement.classList.add('mini-map');
+let maps=[],current=null,pendingMap='',image=null,tiles={},view={scale:1,x:0,y:0},positions={},self='',socket=null,drag=null,loadSerial=0,following=new URLSearchParams(location.search).get('follow')==='1';
+const names={'customs':'Таможня','woods':'Лес','factory':'Завод','interchange':'Развязка','shoreline':'Берег','reserve':'Резерв','lighthouse':'Маяк','streets-of-tarkov':'Улицы Таркова','ground-zero':'Эпицентр','ground-zero-21':'Эпицентр 21+','the-lab-dark':'Тёмная лаборатория','the-lab':'Лаборатория','terminal':'Терминал','the-labyrinth':'Лабиринт','icebreaker':'Ледокол'};
+function normalized(name){return ({'night-factory':'factory','infected-factory':'factory','laboratory':'the-lab','labs':'the-lab'})[name]||name}
+function project(x,z){const r=current.rotation*Math.PI/180,c=Math.cos(r),s=Math.sin(r),t=current.transform&&current.transform.length>=4?current.transform:[1,0,1,0];return [t[0]*(x*c-z*s)+t[1],-t[2]*(x*s+z*c)+t[3]]}
+function rect(){const b=current.bounds;if(current.tiles)return{x:0,y:0,w:256,h:256};const p=project(b[0][0],b[0][1]),q=project(b[1][0],b[1][1]);return {x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),w:Math.abs(q[0]-p[0]),h:Math.abs(q[1]-p[1])}}
+function resize(){const d=window.devicePixelRatio||1;canvas.width=Math.round(canvas.clientWidth*d);canvas.height=Math.round(canvas.clientHeight*d);terrain.width=canvas.width;terrain.height=canvas.height;ctx.setTransform(d,0,0,d,0,0);canvas.getContext('2d').setTransform(d,0,0,d,0,0);draw()}
+function fit(){if(!current)return;const b=rect();if(!b.w||!b.h)return;view.scale=.92*Math.min(canvas.clientWidth/b.w,canvas.clientHeight/b.h);view.x=canvas.clientWidth/2-(b.x+b.w/2)*view.scale;view.y=canvas.clientHeight/2-(b.y+b.h/2)*view.scale;draw()}
+function draw(){if(document.hidden)return;if(miniFollow){following=true;followSelf()}drawTerrain();if(current){drawLandmarks();drawQuestMarkers()}drawMarkers()}
+function drawLandmarks(){
+ if(!current||layers.landmarks===false)return;
+ const occupied=[];ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.lineJoin='round';
+ for(const label of current.labels||[]){
+  if(!Array.isArray(label.position)||label.position.length<2||!label.text)continue;
+  const xy=project(Number(label.position[0]),Number(label.position[1]));
+  const x=view.x+xy[0]*view.scale,y=view.y+xy[1]*view.scale,w=ctx.measureText(label.text).width+8;
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x+w/2<0||x-w/2>canvas.clientWidth||y<8||y>canvas.clientHeight-8)continue;
+  const box={left:x-w/2,right:x+w/2,top:y-9,bottom:y+9};
+  if(occupied.some(b=>box.left<b.right&&box.right>b.left&&box.top<b.bottom&&box.bottom>b.top))continue;
+  occupied.push(box);ctx.strokeStyle='rgba(8,15,20,.95)';ctx.strokeText(label.text,x,y);ctx.fillStyle='#f2e7c7';ctx.fillText(label.text,x,y);
+ }
+ ctx.restore();
+}
+function pointName(point,category){return point.nameRu||(point.name&&!/[a-zA-Z_]/.test(point.name)?point.name:'')||categoryNames[category]||'Точка'}
+function exitName(point){return pointName(point,'extracts')}
+function drawExitLabel(x,y,point,color){const text=exitName(point);if(!text)return null;ctx.save();ctx.font='600 11px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';const width=Math.min(180,ctx.measureText(text).width+14),height=20;let left=x+13;if(left+width>canvas.clientWidth-4)left=x-13-width;const top=y-height/2;ctx.fillStyle='rgba(12,20,20,.78)';ctx.fillRect(left,top,width,height);ctx.fillStyle=color;ctx.fillText(text,left+7,y,width-14);ctx.restore();return {left,top,width,height}}
+function hitPoint(x,y){return visiblePoints.slice().reverse().find(p=>Math.hypot(p.x-x,p.y-y)<12||p.labelBounds&&x>=p.labelBounds.left&&x<=p.labelBounds.left+p.labelBounds.width&&y>=p.labelBounds.top&&y<=p.labelBounds.top+p.labelBounds.height)}
+function drawTerrain(){visiblePoints=[];const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);ctx.fillStyle='#10151d';ctx.fillRect(0,0,w,h);if(!current)return;const b=rect();if(image)ctx.drawImage(image,view.x+b.x*view.scale,view.y+b.y*view.scale,b.w*view.scale,b.h*view.scale);for(const tile of Object.values(tiles)){ctx.drawImage(tile.image,view.x+tile.x*64*view.scale,view.y+tile.y*64*view.scale,64*view.scale,64*view.scale)}const data=poiMaps.find(m=>normalized(m.normalizedName)===current.name);if(data){const colors={extracts:'#a5d990',transits:'#9ed6dd',spawns:'#e5b075',bosses:'#eb8585',lootContainers:'#e6d587',switches:'#caa3e4',hazards:'#ef8d76'};for(const [category,color] of Object.entries(colors)){if(!layers[category])continue;for(const point of (category==='bosses'?(data.bosses||[]).flatMap(b=>(b.spawnLocations||[]).flatMap(l=>(l.positions||[]).map(position=>({position,nameRu:b.nameRu})))):(data[category]||[]))){const pos=point.position;if(!pos)continue;const xy=project(Number(pos.x),Number(pos.z));if(!xy.every(Number.isFinite))continue;const x=view.x+xy[0]*view.scale,y=view.y+xy[1]*view.scale;const markerColor=category==='extracts'?(point.faction==='scav'?'#f3a05a':point.faction==='pmc'?'#86d99a':point.faction==='shared'?'#86d99a':'#b8c5d3'):color;ctx.save();ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fillStyle='#17273a';ctx.fill();ctx.strokeStyle=markerColor;ctx.lineWidth=2;ctx.stroke();if(category==='extracts'&&point.faction==='shared'){ctx.beginPath();ctx.arc(x,y,9,-Math.PI/2,Math.PI/2);ctx.strokeStyle='#f3a05a';ctx.stroke()}ctx.fillStyle=markerColor;ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(categoryIcons[category],x,y);ctx.restore();const labelBounds=category==='extracts'?drawExitLabel(x,y,point,markerColor):null;visiblePoints.push({x,y,category,point,labelBounds,label:categoryNames[category]+(point.faction?' · '+({pmc:'ЧВК',scav:'Дикий',shared:'ЧВК и Дикий'}[point.faction]||point.faction):'')+' · '+pointName(point,category),color:markerColor})}}}}
+function drawQuestMarkers(){const task=taskCatalog.find(t=>t.id===selectedQuest);if(!task||!current)return;for(const objective of task.objectives||[]){for(const point of objective.points||[]){const map=poiMaps.find(m=>m.id===point.map);if(!map||normalized(map.normalizedName)!==current.name)continue;const xy=project(Number(point.x),Number(point.z));if(!xy.every(Number.isFinite))continue;const x=view.x+xy[0]*view.scale,y=view.y+xy[1]*view.scale;ctx.save();ctx.fillStyle='#92e8a4';ctx.strokeStyle='#10231a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#10231a';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',x,y);ctx.restore();visiblePoints.push({x,y,category:'quest',point:{name:task.name,description:objective.description,position:point},label:task.name+' ? '+objective.description,color:'#92e8a4'});}}}
+function drawMarkers(){if(document.hidden)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);if(!current)return;drawRoutes(ctx);for(const [id,p] of Object.entries(positions)){if(!p.position||normalized(p.map)!==current.name)continue;const xy=project(Number(p.position.x),Number(p.position.z));if(!xy.every(Number.isFinite))continue;const x=view.x+xy[0]*view.scale,y=view.y+xy[1]*view.scale,own=id===self;const age=p.lastUpdate?Math.max(0,(Date.now()-Date.parse(p.lastUpdate))/1000):0;if(!own&&age>120)continue;ctx.save();ctx.globalAlpha=age>60?.25:age>30?.45:age>10?.7:1;ctx.translate(x,y);ctx.fillStyle=own?'#e7d674':'#65d6ac';ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#111';ctx.lineWidth=2;ctx.stroke();const angle=((Number(p.rotation)||0)+current.rotation+(Math.abs(current.rotation%180)>1e-9?180:0))*Math.PI/180;ctx.rotate(angle);ctx.beginPath();ctx.moveTo(0,-14);ctx.lineTo(-5,-5);ctx.lineTo(5,-5);ctx.closePath();ctx.fill();ctx.restore();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#111';const label=own?'Вы':String(p.displayName||'Игрок');const me=positions[self];const distance=!own&&me&&me.position&&normalized(me.map)===current.name?Math.hypot(Number(me.position.x)-Number(p.position.x),Number(me.position.z)-Number(p.position.z)):null;const detail=(distance===null?'':Math.round(distance)+' м')+(p.lastUpdate?' '+Math.floor(age)+' с':'');ctx.font='11px system-ui';ctx.fillStyle='#d5dfce';ctx.fillText(detail,x,y+21);ctx.font='bold 12px system-ui';ctx.strokeText(label,x,y-19);ctx.fillStyle='#fff';ctx.fillText(label,x,y-19)}}
+function setStatus(s){document.getElementById('status').textContent=s}
+async function loadAsset(map,serial){try{const response=await fetch(map.asset,{cache:'no-store'});if(!response.ok)throw Error('not cached');const text=await response.text();const doc=new DOMParser().parseFromString(text,'image/svg+xml');if(doc.querySelector('parsererror'))throw Error('invalid svg');const svg=doc.documentElement;if(map.layer){for(const layer of svg.querySelectorAll('g[id]')){if(/(^|_)(floor|level)$/i.test(layer.id)&&layer.id!==map.layer)layer.style.display='none'}}const blob=new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);if(serial!==loadSerial)return;image=img;setStatus('Локальная карта · колесо — масштаб');draw()};img.onerror=()=>{URL.revokeObjectURL(url);if(serial===loadSerial)setStatus('Не удалось прочитать карту')};img.src=url}catch(e){if(serial===loadSerial){setStatus('Карта ещё не загружена; ожидаем кеш');setTimeout(()=>{if(serial===loadSerial)loadAsset(map,serial)},5000)}}}
+function followSelf(){const p=positions[self];if(!following||!p||!p.position||!current||normalized(p.map)!==current.name)return;const xy=project(Number(p.position.x),Number(p.position.z));if(!xy.every(Number.isFinite))return;view.x=canvas.clientWidth/2-xy[0]*view.scale;view.y=canvas.clientHeight/2-xy[1]*view.scale;}
+function loadTile(map,x,y,serial){const key=x+':'+y,img=new Image();img.onload=()=>{if(serial!==loadSerial)return;tiles[key]={x,y,image:img};setStatus('Локальная карта · загружено '+Object.keys(tiles).length+'/16');draw()};img.src=map.tiles.replace('{x}',x).replace('{y}',y)+'?v='+Date.now()}
+function loadMap(name){name=normalized(name);if(!maps.length){pendingMap=name;return}const map=maps.find(m=>m.name===name);if(!map){setStatus('Нет локальной карты: '+name);return}pendingMap='';current=map;select.value=name;image=null;tiles={};loadSerial++;document.getElementById('attribution').textContent='Карта: '+(map.author||'tarkov.dev');fit();if(following){view.scale*=2;followSelf();draw()}if(map.asset)loadAsset(map,loadSerial);else if(map.tiles){setStatus('Загружаем локальную карту…');for(let x=0;x<4;x++)for(let y=0;y<4;y++)loadTile(map,x,y,loadSerial)}else setStatus('Локальное изображение для этой карты пока недоступно')}
+function handle(msg){if(msg.type==='routeError')setStatus(msg.message||'Не удалось синхронизировать маршрут');if(msg.type==='party_routes')receiveRoutes(msg);if(msg.type==='fullState'&&msg.serverVersion)document.getElementById('route-draw').title='Рисовать маршрут · v'+msg.serverVersion;if(msg.type==='fullState'&&msg.routes)receiveRoutes(msg.routes);if(msg.type==='selectedQuest'){selectedQuest=msg.questId||'';draw()}if(msg.type==='fullState'){selectedQuest=msg.selectedQuest||''}if(msg.type==='mapLayers'){layers=msg.layers||{};localStorage.setItem('tarkov-map-layers-v1',JSON.stringify(layers));draw()}if(msg.type==='mapChange'&&msg.map&&(!current||normalized(msg.map)!==current.name))loadMap(msg.map);if(msg.type==='mapAssetUpdated'&&current&&msg.map===current.name)loadAsset(current,++loadSerial);if(msg.type==='mapTileUpdated'&&current&&msg.map===current.name)loadTile(current,msg.x,msg.y,loadSerial);if(msg.type==='partyPosition'&&msg.data){positions[msg.data.remoteId]={...msg.data,lastUpdate:msg.data.lastUpdate||new Date().toISOString()};if(miniFollow||following){following=true;followSelf();draw()}else drawMarkers()}if(msg.type==='partyMemberLeft'&&msg.data){delete positions[msg.data.remoteId];drawMarkers()}if(msg.type==='fullState'){self=msg.selfRemoteId||'';positions=msg.partyPositions||{};if(msg.currentMap&&(!current||normalized(msg.currentMap)!==current.name))loadMap(msg.currentMap);else{followSelf();draw()}}}
+function connect(){socket=new WebSocket('ws://'+location.host+'/ws');socket.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(_){}};socket.onclose=()=>setTimeout(connect,3000)}
+select.onchange=()=>{if(socket&&socket.readyState===1)socket.send(JSON.stringify({type:"selectMap",map:select.value}));else loadMap(select.value)};document.getElementById('fit').onclick=()=>{following=false;fit()};document.getElementById('center').onclick=()=>{following=true;followSelf();draw()};
+categoryNames.quest='Задание';
+function showPoint(hit){const popup=document.getElementById('poi-popup'),p=hit.point;document.getElementById('poi-title').textContent=categoryNames[hit.category];document.getElementById('poi-name').textContent=pointName(p,hit.category);const parts=[];if(p.descriptionRu)parts.push(p.descriptionRu);if(p.faction)parts.push('Доступ: '+({pmc:'ЧВК',scav:'Дикий',shared:'ЧВК и Дикий'}[p.faction]||p.faction));if(p.position)parts.push('Координаты: '+[p.position.x,p.position.y,p.position.z].map(v=>Number(v).toFixed(1)).join(', '));document.getElementById('poi-detail').textContent=parts.join(' · ');popup.hidden=false}document.getElementById('poi-close').onclick=()=>document.getElementById('poi-popup').hidden=true;canvas.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};canvas.setPointerCapture(e.pointerId)};canvas.onpointermove=e=>{if(!drag){const hit=hitPoint(e.offsetX,e.offsetY);canvas.title=hit?hit.label:'';return;}if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4){drag.moved=true;following=false}view.x=drag.vx+e.clientX-drag.x;view.y=drag.vy+e.clientY-drag.y;draw()};canvas.onpointerup=e=>{if(drag&&!drag.moved){const hit=hitPoint(e.offsetX,e.offsetY);if(hit)showPoint(hit);else document.getElementById('poi-popup').hidden=true}drag=null};canvas.onpointercancel=()=>drag=null;canvas.onwheel=e=>{e.preventDefault();const old=view.scale;view.scale=Math.max(.02,Math.min(30,old*(e.deltaY<0?1.2:1/1.2)));view.x=e.offsetX-(e.offsetX-view.x)*view.scale/old;view.y=e.offsetY-(e.offsetY-view.y)*view.scale/old;draw()};
+let routeState={partyCode:'',revision:0,epoch:0,strokes:[]},routeMode=false,routeDraft=null;
+const routeDraw=document.getElementById('route-draw'),routeUndo=document.getElementById('route-undo'),routeClear=document.getElementById('route-clear');
+const routeLegend=document.createElement('span');routeLegend.setAttribute('aria-label','Цвета участников');document.querySelector('.tools').appendChild(routeLegend);
+function receiveRoutes(state){
+ if(!state)return;
+ if(state.partyCode===routeState.partyCode&&Number(state.revision)<Number(routeState.revision))return;
+ if(Number(state.epoch||0)!==Number(routeState.epoch||0))routeDraft=null;
+ routeState={...state,strokes:Array.isArray(state.strokes)?state.strokes:[]};
+ routeLegend.replaceChildren();
+ const authors=new Map();for(const stroke of routeState.strokes){if(stroke.author&&/^#[0-9a-f]{6}$/i.test(stroke.color||''))authors.set(stroke.author,stroke.color)}
+ for(const [name,color] of authors){const item=document.createElement('span');item.style.color=color;item.style.marginLeft='8px';item.textContent='● '+name;routeLegend.appendChild(item)}
+ if(!routeState.partyCode){routeDraft=null;routeMode=false;routeDraw.setAttribute('aria-pressed','false');canvas.style.cursor='grab'}
+ drawMarkers();
+}
+function sendRoute(op,stroke={}){
+ if(!current||!routeState.partyCode){setStatus('Вступите в группу, чтобы рисовать общий маршрут');return false}
+ if(!socket||socket.readyState!==1){setStatus('Нет соединения. Маршрут не отправлен');return false}
+ socket.send(JSON.stringify({type:'party_route',op,epoch:routeState.epoch||0,map:current.name,...stroke}));return true;
+}
+function drawRoutes(context){
+ if(!current)return;
+ const strokes=routeState.strokes.filter(s=>s.map===current.name);
+ if(routeDraft&&routeDraft.map===current.name)strokes.push(routeDraft);
+ context.save();context.lineWidth=3;context.lineCap='round';context.lineJoin='round';
+ for(const stroke of strokes){
+  if(!Array.isArray(stroke.points)||stroke.points.length<2)continue;
+  context.strokeStyle=stroke===routeDraft?'#fff5b0':(/^#[0-9a-f]{6}$/i.test(stroke.color||'')?stroke.color:'#ffce54');context.beginPath();
+  stroke.points.forEach(([x,y],i)=>{const sx=view.x+x*view.scale,sy=view.y+y*view.scale;i?context.lineTo(sx,sy):context.moveTo(sx,sy)});context.stroke();
+ }
+ context.restore();
+}
+routeDraw.onclick=()=>{
+ if(!routeState.partyCode){setStatus('Вступите в группу, чтобы рисовать общий маршрут');return}
+ routeMode=!routeMode;routeDraft=null;drag=null;following=false;
+ routeDraw.setAttribute('aria-pressed',String(routeMode));canvas.style.cursor=routeMode?'crosshair':'grab';
+ setStatus(routeMode?'Маршрут: удерживайте левую кнопку мыши. Esc — отменить линию':'Перемещение карты');drawMarkers();
+};
+routeUndo.onclick=()=>{const strokes=routeState.strokes.filter(s=>current&&s.map===current.name);if(strokes.length)sendRoute('delete',{id:strokes.at(-1).id})};
+routeClear.onclick=()=>sendRoute('clear');
+const panDown=canvas.onpointerdown,panMove=canvas.onpointermove,panUp=canvas.onpointerup,panCancel=canvas.onpointercancel;
+function routePoint(e){return [Number(((e.offsetX-view.x)/view.scale).toFixed(3)),Number(((e.offsetY-view.y)/view.scale).toFixed(3))]}
+canvas.onpointerdown=e=>{
+ if(!routeMode)return panDown(e);
+ if(e.button!==0||!current||!routeState.partyCode)return;
+ canvas.setPointerCapture(e.pointerId);following=false;
+ routeDraft={id:Date.now().toString(36)+'-'+crypto.randomUUID(),map:current.name,points:[routePoint(e)],pointer:e.pointerId};
+};
+canvas.onpointermove=e=>{
+ if(!routeMode)return panMove(e);
+ if(!routeDraft||routeDraft.pointer!==e.pointerId)return;
+ const point=routePoint(e),last=routeDraft.points.at(-1);
+ if(Math.hypot(point[0]-last[0],point[1]-last[1])*view.scale<3)return;
+ if(routeDraft.points.length>=255)routeDraft.points=routeDraft.points.filter((_,i)=>i%2===0);
+ routeDraft.points.push(point);drawMarkers();
+};
+canvas.onpointerup=e=>{
+ if(!routeMode)return panUp(e);
+ if(!routeDraft||routeDraft.pointer!==e.pointerId)return;
+ const draft=routeDraft;routeDraft=null;
+ if(draft.map===current?.name&&draft.points.length>=2)sendRoute('add',{id:draft.id,points:draft.points});
+ drawMarkers();
+};
+canvas.onpointercancel=e=>{routeDraft=null;panCancel(e);drawMarkers()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){routeDraft=null;routeMode=false;routeDraw.setAttribute('aria-pressed','false');canvas.style.cursor='grab';drawMarkers()}});
+
+setInterval(()=>{if(!document.hidden)drawMarkers()},5000);
+setInterval(()=>{if(current&&current.tiles)for(let x=0;x<4;x++)for(let y=0;y<4;y++)if(!tiles[x+':'+y])loadTile(current,x,y,loadSerial)},15000);
+window.addEventListener('message',e=>{if(e.source!==window.parent||!e.data||e.data.type!=='minimap-wheel'||!Number.isFinite(e.data.deltaY)||!Number.isFinite(e.data.x)||!Number.isFinite(e.data.y))return;const x=Math.max(0,Math.min(canvas.clientWidth,e.data.x)),y=Math.max(0,Math.min(canvas.clientHeight,e.data.y)),old=view.scale;view.scale=Math.max(.02,Math.min(30,old*(e.data.deltaY<0?1.2:1/1.2)));view.x=x-(x-view.x)*view.scale/old;view.y=y-(y-view.y)*view.scale/old;draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});window.addEventListener('resize',resize);resize();connect();fetch('/nexus/map-catalog').then(r=>{if(!r.ok)throw Error('catalog');return r.json()}).then(list=>{maps=list;for(const m of maps){const option=document.createElement('option');option.value=m.name;option.textContent=names[m.name]||m.name;select.append(option)}const requested=new URLSearchParams(location.search).get('map');loadMap(pendingMap||requested||'customs')}).catch(()=>setStatus('Каталог карт недоступен'));
+</script></body></html>
