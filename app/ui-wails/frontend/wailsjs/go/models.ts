@@ -67,6 +67,7 @@ export namespace config {
 	    }
 	}
 	export class Config {
+	    mapHotkey: string;
 	    minimapHotkey: string;
 	    remoteId: string;
 	    screenshotDir: string;
@@ -93,6 +94,7 @@ export namespace config {
 	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mapHotkey = source["mapHotkey"];
 	        this.minimapHotkey = source["minimapHotkey"];
 	        this.remoteId = source["remoteId"];
 	        this.screenshotDir = source["screenshotDir"];

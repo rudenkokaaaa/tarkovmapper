@@ -78,3 +78,39 @@ for (const fixture of cases) {
     }
   });
 }
+
+test('startup offer survives frontend mount and sidebar reopens its update dialog', async (t) => {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  t.after(() => page.close());
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.go = { main: { App: {
+      GetVersion: async () => '1.0.12',
+      GetConfig: async () => ({ setupComplete: true, updateSettings: { enableAutoCheck: true } }),
+      GetStatus: async () => ({ connected: false }),
+      GetCentralPartyStatus: async () => ({ connected: false }),
+      GetUpdateStatus: async () => ({
+        currentVersion: '1.0.12', updateAvailable: true, latestVersion: '1.1.0',
+        checking: false, downloading: false, installing: false,
+      }),
+      GetAvailableUpdate: async () => ({
+        version: '1.1.0', releaseUrl: 'https://tarkov.koddona.ru/releases/tag/v1.1.0',
+        releaseName: 'Tarkov Squad Mapper 1.1.0', releaseBody: '',
+        releaseDate: '', assetUrl: '', assetName: 'TarkovSquadMapper.exe',
+        assetSize: 1, isPrerelease: false,
+      }),
+      IsRunning: async () => false,
+      GetLogs: async () => [],
+      GetLogStats: async () => ({ total: 0 }),
+      GetSavedReleaseNotes: async () => ({ lookup: 'missing' }),
+    } } };
+    window.runtime = { EventsOnMultiple: () => () => {} };
+  });
+  await page.goto(`${origin}/logs`);
+  const button = page.getByRole('button', { name: /Обновление доступно · v1\.1\.0/ });
+  await button.waitFor({ state: 'visible' });
+  await button.click();
+  assert.equal(await page.getByText('Version 1.1.0').count(), 1);
+  assert.deepEqual(errors, []);
+});

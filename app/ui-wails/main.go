@@ -11,6 +11,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
+	"tarkov-screenshot-analyzer/internal/updater"
 )
 
 //go:embed all:frontend/dist
@@ -25,8 +26,19 @@ func main() {
 	remoteID := flag.String("remote-id", "", "tarkov.dev Remote ID (used in map-window mode)")
 	mapName := flag.String("map-name", "customs", "Initial map to display (used in map-window mode)")
 	returnGameFocus := flag.Bool("return-game-focus", false, "Return focus to the game window after opening overlay")
+	applyUpdate := flag.Bool("apply-update", false, "Complete a staged update")
+	updateTarget := flag.String("update-target", "", "Executable to replace")
+	updateSource := flag.String("update-source", "", "Verified replacement executable")
+	updateSHA256 := flag.String("update-sha256", "", "Expected SHA-256")
 	flag.Parse()
 
+	if *applyUpdate {
+		if err := updater.ApplyWindowsUpdate(*updateTarget, *updateSource, *updateSHA256); err != nil {
+			fmt.Fprintln(os.Stderr, "Update failed:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	// If launched as a map window, run the lightweight viewer and exit
 	if *mapWindow {
 		RunMapWindow(*remoteID, *mapName, *largeMapWindow, *overlayToken, *returnGameFocus)

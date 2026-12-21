@@ -31,6 +31,13 @@ func TestPublicUpdateCheck(t *testing.T) {
 			if status.UpdateAvailable != wantUpdate || (info != nil) != wantUpdate {
 				t.Fatalf("incorrect update offer: %+v, %+v", info, status)
 			}
+			offer := u.GetAvailableUpdate()
+			if (offer != nil) != wantUpdate {
+				t.Fatalf("late frontend should recover update offer: %+v", offer)
+			}
+			if offer != nil && offer.Version != version {
+				t.Fatalf("wrong recovered update: %+v", offer)
+			}
 		})
 	}
 }

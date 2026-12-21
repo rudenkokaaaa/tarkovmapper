@@ -22,13 +22,16 @@ import (
 
 // Updater manages application updates
 type Updater struct {
-	logger        logger.Logger
-	status        UpdateStatus
-	statusMutex   sync.RWMutex
-	channel       UpdateChannel
-	releaseClient *ReleaseClient
-	eventHandlers map[string][]func(interface{})
-	handlerMutex  sync.RWMutex
+	logger          logger.Logger
+	status          UpdateStatus
+	statusMutex     sync.RWMutex
+	channel         UpdateChannel
+	releaseClient   *ReleaseClient
+	eventHandlers   map[string][]func(interface{})
+	handlerMutex    sync.RWMutex
+	pendingUpdate   string
+	pendingHash     string
+	availableUpdate *UpdateInfo
 }
 
 // NewUpdater creates a new updater instance
@@ -83,6 +86,7 @@ func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
 		u.setStatus(func(s *UpdateStatus) {
 			s.UpdateAvailable = false
 			s.LatestVersion = latestVersion
+			u.availableUpdate = nil
 		})
 		return nil, nil
 	}
@@ -110,6 +114,7 @@ func (u *Updater) CheckForUpdates() (*UpdateInfo, error) {
 	u.setStatus(func(s *UpdateStatus) {
 		s.UpdateAvailable = true
 		s.LatestVersion = latestVersion
+		u.availableUpdate = info
 	})
 
 	u.emit("update:available", info)
@@ -155,7 +160,7 @@ func (u *Updater) DownloadAndInstall(version string) error {
 		return fail("Asset resolution failed", err)
 	}
 
-	// Download the zip with progress reporting
+	// Download the portable executable with progress reporting.
 	u.logger.Info(fmt.Sprintf("Downloading from: %s", asset.BrowserDownloadURL))
 	tmpZip, err := os.CreateTemp("", "update-*.exe")
 	if err != nil {
@@ -184,31 +189,50 @@ func (u *Updater) DownloadAndInstall(version string) error {
 	u.logger.Info("Installing update...")
 	u.emit("update:installing", map[string]interface{}{"version": version})
 
-	// Extract the first executable from the zip
-	u.logger.Info("Opening downloaded executable...")
-	binary, err := os.Open(tmpZip.Name())
-	if err != nil {
-		return fail("Extraction failed", err)
-	}
-	defer binary.Close()
-
-	// Apply the update - this works regardless of executable name
-	// go-update handles Windows file locking properly
-	u.logger.Info("Applying update to executable...")
-	if err := update.Apply(binary, update.Options{}); err != nil {
-		// Attempt rollback if update fails
-		if rerr := update.RollbackError(err); rerr != nil {
-			u.logger.Error(fmt.Sprintf("Rollback failed: %v", rerr))
+	if runtime.GOOS == "windows" {
+		// A running Windows executable cannot reliably be renamed in place.
+		// Keep the verified bytes until the user chooses to restart.
+		stageDir, err := os.MkdirTemp("", "tarkov-update-*")
+		if err != nil {
+			return fail("Failed to stage update", err)
 		}
-		return fail("Update failed", err)
+		staged := filepath.Join(stageDir, "TarkovSquadMapper.exe")
+		digest, err := fileSHA256(tmpZip.Name())
+		if err != nil {
+			os.RemoveAll(stageDir)
+			return fail("Failed to hash update", err)
+		}
+		if err := moveVerifiedFile(tmpZip.Name(), staged); err != nil {
+			os.RemoveAll(stageDir)
+			return fail("Failed to stage update", err)
+		}
+		u.statusMutex.Lock()
+		if u.pendingUpdate != "" {
+			os.RemoveAll(filepath.Dir(u.pendingUpdate))
+		}
+		u.pendingUpdate = staged
+		u.pendingHash = digest
+		u.statusMutex.Unlock()
+	} else {
+		binary, err := os.Open(tmpZip.Name())
+		if err != nil {
+			return fail("Failed to open executable", err)
+		}
+		defer binary.Close()
+		if err := update.Apply(binary, update.Options{}); err != nil {
+			if rerr := update.RollbackError(err); rerr != nil {
+				u.logger.Error(fmt.Sprintf("Rollback failed: %v", rerr))
+			}
+			return fail("Update failed", err)
+		}
 	}
 
-	// Update successful - works with any executable name
-	u.logger.Info("Update installed successfully. Application will restart.")
+	u.logger.Info("Update ready; restart to complete installation.")
 	u.setStatus(func(s *UpdateStatus) {
 		s.Installing = false
 		s.UpdateAvailable = false
 		s.DownloadProgress = 100
+		u.availableUpdate = nil
 	})
 
 	u.emit("update:ready", map[string]interface{}{
@@ -340,11 +364,22 @@ func (u *Updater) RestartApplication() error {
 
 	// On Windows, create a batch script to restart after a delay
 	if runtime.GOOS == "windows" {
+		u.statusMutex.RLock()
+		staged := u.pendingUpdate
+		digest := u.pendingHash
+		u.statusMutex.RUnlock()
+		if staged != "" {
+			return launchWindowsUpdate(exe, staged, digest)
+		}
 		return u.restartWindows(exe)
 	}
 
 	// On Unix-like systems, use exec to replace the current process
 	return u.restartUnix(exe)
+}
+
+func moveVerifiedFile(from, to string) error {
+	return os.Rename(from, to)
 }
 
 // restartWindows creates a batch script to restart the application on Windows
@@ -410,6 +445,18 @@ func (u *Updater) GetStatus() UpdateStatus {
 	u.statusMutex.RLock()
 	defer u.statusMutex.RUnlock()
 	return u.status
+}
+
+// GetAvailableUpdate allows a frontend mounted after the initial check to
+// recover the complete release offer rather than relying on a transient event.
+func (u *Updater) GetAvailableUpdate() *UpdateInfo {
+	u.statusMutex.RLock()
+	defer u.statusMutex.RUnlock()
+	if !u.status.UpdateAvailable || u.availableUpdate == nil {
+		return nil
+	}
+	copy := *u.availableUpdate
+	return &copy
 }
 
 // SetChannel sets the update channel (stable or beta)

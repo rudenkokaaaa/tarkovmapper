@@ -14,7 +14,7 @@ import (
 //	go build -ldflags "-X tarkov-screenshot-analyzer/internal/updater.Version=3.4.0"
 //
 // Local builds use the current application release version.
-var Version = "1.0.9"
+var Version = "1.1.0"
 
 // normalizeSemver converts a version string into the canonical form the
 // semver package requires: a "v" prefix and exactly three numeric parts.

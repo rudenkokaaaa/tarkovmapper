@@ -5,7 +5,9 @@ import {
   Cog6ToothIcon,
   DocumentTextIcon,
   UserGroupIcon,
+  ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
+import { useApp } from '../context/AppContext';
 import { cn } from '../utils';
 import { StatusIndicator, ParticleBackground } from './ui';
 import { TitleBar } from './TitleBar';
@@ -23,6 +25,7 @@ const navigation = [
 ];
 
 export function Layout() {
+  const { updateInfo, updateStatus, openUpdateModal } = useApp();
   const [partyConnected, setPartyConnected] = useState(false);
   const [version, setVersion] = useState('');
   const channel = /-beta(?:\.|$)/.test(version.split('+')[0]) ? 'beta' : 'stable';
@@ -117,6 +120,15 @@ export function Layout() {
             ))}
           </nav>
 
+          {updateStatus?.updateAvailable && updateInfo && (
+            <div className="px-4 pb-3">
+              <button type="button" onClick={openUpdateModal}
+                className="flex w-full items-center gap-2 rounded-lg border border-primary-purple/50 bg-primary-purple/20 px-3 py-3 text-left text-sm font-semibold text-text-primary hover:bg-primary-purple/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-purple">
+                <ArrowDownTrayIcon className="h-5 w-5 shrink-0" />
+                <span>Обновление доступно · v{updateInfo.version}</span>
+              </button>
+            </div>
+          )}
           {/* Status indicator */}
           <div className="px-4 py-4 border-t border-border-color/30">
             <div className="glass-card glass-card-static p-3">

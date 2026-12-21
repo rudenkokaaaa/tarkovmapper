@@ -53,6 +53,8 @@ export function GetActiveNotices():Promise<Array<notice.Notice>>;
 
 export function GetAvailableMaps():Promise<Array<Record<string, string>>>;
 
+export function GetAvailableUpdate():Promise<updater.UpdateInfo>;
+
 export function GetCentralPartyMembers():Promise<Array<Record<string, any>>>;
 
 export function GetCentralPartyStatus():Promise<Record<string, any>>;

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { EventsOn } from '../../wailsjs/runtime/runtime';
-import { GetStatus, IsRunning, GetUpdateStatus, DownloadUpdate, RestartApplication } from '../../wailsjs/go/main/App';
+import { GetStatus, IsRunning, GetUpdateStatus, GetAvailableUpdate, DownloadUpdate, RestartApplication } from '../../wailsjs/go/main/App';
 import type { Status } from '../types';
 import { UpdateNotification } from '../components/UpdateNotification';
 
@@ -15,6 +15,7 @@ interface AppContextType {
   updateInfo: UpdateInfo | null;
   updateStatus: UpdateStatus | null;
   refreshUpdateStatus: () => Promise<void>;
+  openUpdateModal: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -45,7 +46,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const status = await GetUpdateStatus();
       const parsed = parseUpdateStatus(status);
-      if (request === updateStatusRequest.current && parsed) setUpdateStatus(parsed);
+      if (request === updateStatusRequest.current && parsed) {
+        setUpdateStatus(parsed);
+        const offer = await GetAvailableUpdate();
+        if (request === updateStatusRequest.current) setUpdateInfo(parsed.updateAvailable ? offer as UpdateInfo | null : null);
+      }
     } catch (err) {
       console.error('Failed to fetch update status:', err);
     }
@@ -132,6 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateInfo,
       updateStatus,
       refreshUpdateStatus,
+      openUpdateModal: () => setShowUpdateModal(true),
     }}>
       {children}
 

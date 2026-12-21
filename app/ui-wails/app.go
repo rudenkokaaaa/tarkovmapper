@@ -56,6 +56,7 @@ type App struct {
 	largeMapWindowCmd   *exec.Cmd
 	stopMapHotkey       func()
 	stopMinimapHotkey   func()
+	activeMapHotkey     string
 	activeMinimapHotkey string
 	hotkeyMu            sync.Mutex
 	mapWindowMu         sync.Mutex
@@ -273,23 +274,8 @@ func (a *App) startup(ctx context.Context) {
 		}
 	})
 
-	stopHotkey, hotkeyErr := registerMapHotkey(func() {
-		if err := a.toggleLargeMapWindow(true); err != nil {
-			a.logError(fmt.Sprintf("Alt+X: %v", err))
-		}
-	})
-	if hotkeyErr != nil {
-		a.logError(fmt.Sprintf("Не удалось зарегистрировать Alt+X: %v", hotkeyErr))
-	} else {
-		a.stopMapHotkey = stopHotkey
-	}
-
-	shortcut := a.config.MinimapHotkey
-	if shortcut == "" {
-		shortcut = "Alt+M"
-	}
-	if err := a.setMinimapHotkey(shortcut); err != nil {
-		a.logError("Не удалось зарегистрировать клавишу миникарты: " + err.Error())
+	if err := a.applyHotkeys(a.config); err != nil {
+		a.logError("Не удалось зарегистрировать горячие клавиши: " + err.Error())
 	}
 	if a.config.PartySettings.Enabled {
 		go a.reconnectParty()
@@ -393,6 +379,16 @@ func (a *App) GetDataDir() string {
 
 // SaveConfig saves the configuration to disk
 func (a *App) SaveConfig(cfg *config.Config) error {
+	if cfg == nil {
+		return fmt.Errorf("пустая конфигурация")
+	}
+	a.hotkeyMu.Lock()
+	defer a.hotkeyMu.Unlock()
+	if a.overlayServer != nil && runtime.GOOS == "windows" {
+		if err := a.applyHotkeys(cfg); err != nil {
+			return err
+		}
+	}
 	a.stateMutex.Lock()
 	a.config = cfg
 	a.stateMutex.Unlock()
@@ -1425,11 +1421,6 @@ func (a *App) initializeUpdater() {
 	checkInterval := time.Duration(a.config.UpdateSettings.CheckInterval) * time.Hour
 	a.updateChecker = updater.NewBackgroundChecker(a.updater, a, checkInterval)
 
-	a.updateChecker.OnUpdateFound(func(info *updater.UpdateInfo) {
-		a.logInfo(fmt.Sprintf("Update available: %s", info.Version))
-		a.emitEvent("update:available", info)
-	})
-
 	if a.config.UpdateSettings.EnableAutoCheck {
 		a.updateChecker.Start()
 		a.logDebug("Background update checker started")
@@ -1577,6 +1568,13 @@ func (a *App) GetUpdateStatus() map[string]interface{} {
 	}
 }
 
+func (a *App) GetAvailableUpdate() *updater.UpdateInfo {
+	if a.updater == nil {
+		return nil
+	}
+	return a.updater.GetAvailableUpdate()
+}
+
 // SetUpdateChannel sets the update channel (stable or beta), persists the
 // choice to config immediately, and rechecks the new channel right away so
 // the user immediately sees what that channel offers.
@@ -1614,10 +1612,16 @@ func (a *App) ListBetaVersions() ([]updater.VersionOption, error) {
 
 // SetAutoUpdateCheck enables or disables automatic update checking
 func (a *App) SetAutoUpdateCheck(enabled bool) error {
-	if a.updateChecker == nil {
+	if a.updateChecker == nil || a.config == nil {
 		return fmt.Errorf("update checker not initialized")
 	}
 
+	previous := a.config.UpdateSettings.EnableAutoCheck
+	a.config.UpdateSettings.EnableAutoCheck = enabled
+	if err := a.SaveConfig(a.config); err != nil {
+		a.config.UpdateSettings.EnableAutoCheck = previous
+		return fmt.Errorf("failed to persist automatic update check: %w", err)
+	}
 	a.updateChecker.SetEnabled(enabled)
 	if enabled && !a.updateChecker.IsRunning() {
 		a.updateChecker.Start()

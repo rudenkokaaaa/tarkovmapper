@@ -7,6 +7,8 @@ import (
 
 func parseMinimapHotkey(s string) (uintptr, uintptr, error) {
 	switch s {
+	case "Alt+X":
+		return 1, 'X', nil
 	case "Alt+M":
 		return 1, 'M', nil
 	case "Ctrl+Alt+M":
@@ -15,28 +17,16 @@ func parseMinimapHotkey(s string) (uintptr, uintptr, error) {
 		return 6, 'M', nil
 	case "Alt+F8":
 		return 1, 0x77, nil
+	case "Ctrl+Alt+X":
+		return 3, 'X', nil
 	default:
 		return 0, 0, fmt.Errorf("неподдерживаемая комбинация: %s", strings.TrimSpace(s))
 	}
 }
 func (a *App) setMinimapHotkey(s string) error {
-	a.hotkeyMu.Lock()
-	defer a.hotkeyMu.Unlock()
-	if a.activeMinimapHotkey == s {
-		return nil
-	}
-	stop, err := registerMinimapHotkey(s, func() { a.overlayServer.Broadcast(map[string]interface{}{"type": "toggleMinimapVisibility"}) })
-	if err != nil {
-		return err
-	}
-	if a.stopMinimapHotkey != nil {
-		a.stopMinimapHotkey()
-	}
-	a.stopMinimapHotkey = stop
-	a.activeMinimapHotkey = s
-	a.stateMutex.Lock()
-	a.config.MinimapHotkey = s
-	cfg := a.config
-	a.stateMutex.Unlock()
-	return a.SaveConfig(cfg)
+	a.stateMutex.RLock()
+	cfg := *a.config
+	a.stateMutex.RUnlock()
+	cfg.MinimapHotkey = s
+	return a.SaveConfig(&cfg)
 }

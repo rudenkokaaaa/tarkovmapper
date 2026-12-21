@@ -14,7 +14,7 @@
     !define INFO_PRODUCTNAME "Tarkov Squad Mapper"
 !endif
 !ifndef INFO_PRODUCTVERSION
-    !define INFO_PRODUCTVERSION "1.0.12"
+    !define INFO_PRODUCTVERSION "1.1.0"
 !endif
 !ifndef INFO_COPYRIGHT
     !define INFO_COPYRIGHT "© 2025 Obsidian Network"

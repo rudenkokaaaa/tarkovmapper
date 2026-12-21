@@ -4,7 +4,7 @@ package main
 
 import "fmt"
 
-func registerMapHotkey(func()) (func(), error) {
+func registerMapHotkey(string, func()) (func(), error) {
 	return nil, fmt.Errorf("глобальные клавиши поддерживаются только в Windows")
 }
 

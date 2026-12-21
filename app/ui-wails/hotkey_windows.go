@@ -27,8 +27,12 @@ type hotkeyMessage struct {
 	private uint32
 }
 
-func registerMapHotkey(onPress func()) (func(), error) {
-	return registerShortcut(0x4001, 'X', "Alt+X", onPress)
+func registerMapHotkey(shortcut string, onPress func()) (func(), error) {
+	mods, key, err := parseMinimapHotkey(shortcut)
+	if err != nil {
+		return nil, err
+	}
+	return registerShortcut(mods|0x4000, key, shortcut, onPress)
 }
 
 func registerMinimapHotkey(shortcut string, onPress func()) (func(), error) {
@@ -45,11 +49,12 @@ func registerShortcut(mods, key uintptr, name string, onPress func()) (func(), e
 		err    error
 	}
 	ready := make(chan result, 1)
+	stopped := make(chan struct{})
 	go func() {
 		runtime.LockOSThread()
 		defer runtime.UnlockOSThread()
+		defer close(stopped)
 		thread, _, _ := getCurrentThreadID.Call()
-		// MOD_ALT | MOD_NOREPEAT, virtual-key X.
 		ok, _, err := registerHotKey.Call(0, 1, mods, key)
 		if ok == 0 {
 			ready <- result{err: fmt.Errorf("%s: %w", name, err)}
@@ -72,5 +77,8 @@ func registerShortcut(mods, key uintptr, name string, onPress func()) (func(), e
 	if r.err != nil {
 		return nil, r.err
 	}
-	return func() { postThreadMessageW.Call(r.thread, 0x0012, 0, 0) }, nil
+	return func() {
+		postThreadMessageW.Call(r.thread, 0x0012, 0, 0)
+		<-stopped
+	}, nil
 }

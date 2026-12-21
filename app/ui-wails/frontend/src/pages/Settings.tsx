@@ -8,6 +8,7 @@ import {
   ArrowDownTrayIcon,
   InformationCircleIcon,
   RocketLaunchIcon,
+  CommandLineIcon,
 } from '@heroicons/react/24/outline';
 import {
   GetConfig,
@@ -20,6 +21,7 @@ import {
   TestConnection,
   CheckForUpdates,
   GetUpdateStatus,
+  GetAvailableUpdate,
   SetAutoUpdateCheck,
   OpenReleaseURL,
   DownloadUpdate,
@@ -96,6 +98,7 @@ export function Settings() {
     try {
       const status = await GetUpdateStatus();
       setUpdateStatus(status as UpdateStatus);
+      setUpdateInfo(status?.updateAvailable ? await GetAvailableUpdate() as UpdateInfo | null : null);
     } catch (err) {
       setUpdateMessage({ type: 'error', text: String(err) });
     }
@@ -110,7 +113,8 @@ export function Settings() {
       setSaveMessage({ type: 'success', text: 'Настройки сохранены' });
       setTimeout(() => setSaveMessage(null), 3000);
     } catch (err) {
-      setSaveMessage({ type: 'error', text: err instanceof Error ? err.message : 'Не удалось сохранить' });
+      setSaveMessage({ type: 'error', text: String(err) });
+      try { setConfig(await GetConfig() as Config); } catch { /* keep editable settings */ }
     } finally {
       setIsSaving(false);
     }
@@ -196,7 +200,7 @@ export function Settings() {
     try {
       await SetAutoUpdateCheck(enabled);
       setConfig({ ...config, updateSettings: { ...config.updateSettings, enableAutoCheck: enabled } });
-    } catch (err) { console.error(err); }
+    } catch (err) { setUpdateMessage({ type: 'error', text: String(err) }); }
   };
 
   const handleRerunWizard = async () => {
@@ -295,6 +299,26 @@ export function Settings() {
               </Badge>
             )}
           </div>
+        </Section>
+
+        <Section title="Горячие клавиши" icon={<CommandLineIcon className="w-5 h-5" />}>
+          <p className="text-sm text-text-secondary">Глобальные сочетания для Windows. Изменения применяются сразу после сохранения.</p>
+          {([
+            ['mapHotkey', 'Меню оверлея'],
+            ['minimapHotkey', 'Показать / скрыть мини-карту'],
+          ] as const).map(([field, label]) => (
+            <div key={field}>
+              <label htmlFor={field} className="block text-sm font-medium text-text-secondary mb-2">{label}</label>
+              <select id={field} value={config[field] || (field === 'mapHotkey' ? 'Alt+X' : 'Alt+M')}
+                onChange={(e) => setConfig({ ...config, [field]: e.target.value })}
+                className="glass-input w-full px-4 py-2">
+                {['Alt+X', 'Alt+M', 'Ctrl+Alt+X', 'Ctrl+Alt+M', 'Ctrl+Shift+M', 'Alt+F8'].map(key => (
+                  <option key={key} value={key} disabled={key === config[field === 'mapHotkey' ? 'minimapHotkey' : 'mapHotkey']}>{key}</option>
+                ))}
+              </select>
+            </div>
+          ))}
+          <p className="text-xs text-text-muted">Если сочетание занято другой программой, прежние клавиши останутся активными.</p>
         </Section>
 
         {/* Directories */}

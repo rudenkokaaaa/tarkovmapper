@@ -5,8 +5,8 @@ import (
 )
 
 func TestVersion_Default(t *testing.T) {
-	if Version != "1.0.9" {
-		t.Fatalf("default build = %q, want 1.0.9", Version)
+	if Version != "1.1.0" {
+		t.Fatalf("default build = %q, want 1.1.0", Version)
 	}
 	if _, err := normalizeSemver(Version); err != nil {
 		t.Fatalf("development version must support update comparisons: %v", err)

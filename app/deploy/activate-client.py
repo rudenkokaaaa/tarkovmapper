@@ -20,7 +20,7 @@ def publish(src, dest):
  dest.parent.mkdir(parents=True,exist_ok=True)
  shutil.copyfile(stage/src, str(dest)+'.tmp')
  pathlib.Path(str(dest)+'.tmp').replace(dest)
-for name in ['TarkovSquadMapper.exe','TarkovSquadMapper.exe.sha256']:
+for name in ['TarkovSquadMapper.exe','TarkovSquadMapper.exe.sha256','TarkovSquadMapper-Setup.exe','TarkovSquadMapper-Setup.exe.sha256']:
  publish(name,root/'downloads'/version/name)
 publish('release.json',api/'tags'/('v'+version))
 publish('index.html',root/'releases/tag'/('v'+version)/'index.html')

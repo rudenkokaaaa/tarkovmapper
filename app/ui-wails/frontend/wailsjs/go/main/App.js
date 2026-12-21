@@ -98,6 +98,10 @@ export function GetAvailableMaps() {
   return window['go']['main']['App']['GetAvailableMaps']();
 }
 
+export function GetAvailableUpdate() {
+  return window['go']['main']['App']['GetAvailableUpdate']();
+}
+
 export function GetCentralPartyMembers() {
   return window['go']['main']['App']['GetCentralPartyMembers']();
 }

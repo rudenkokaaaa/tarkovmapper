@@ -1,15 +1,19 @@
-param([string]$Version = "1.0.12", [string]$Server = "root@217.60.142.200", [string]$NotesFile = "", [switch]$PrepareOnly)
+param([string]$Version = "1.1.0", [string]$Server = "root@217.60.142.200", [string]$NotesFile = "", [switch]$PrepareOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $exe = Join-Path $root 'release/windows/TarkovSquadMapper.exe'
+$installer = Join-Path $root 'release/windows/TarkovSquadMapper-Setup.exe'
 $key = Join-Path $root 'tools/ssh-deploy/deploy_private'
 $hostsFile = Join-Path $root 'tools/ssh-deploy/known_hosts'
 $stage = Join-Path $root 'release/client-publish'
 New-Item -ItemType Directory -Force $stage | Out-Null
 Copy-Item "$PSScriptRoot/activate-client.py" "$stage/activate.py" -Force
 Copy-Item $exe "$stage/TarkovSquadMapper.exe" -Force
+Copy-Item $installer "$stage/TarkovSquadMapper-Setup.exe" -Force
 $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$stage/TarkovSquadMapper.exe.sha256", "$hash  TarkovSquadMapper.exe`n")
+$installerHash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$stage/TarkovSquadMapper-Setup.exe.sha256", "$installerHash  TarkovSquadMapper-Setup.exe`n")
 $base = "https://tarkov.koddona.ru"
 $notes = "Portable EXE. Updates from tarkov.koddona.ru."
 if ($NotesFile) { $notes = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $NotesFile).Path, [Text.Encoding]::UTF8) }
@@ -20,7 +24,7 @@ $release = @{tag_name="v$Version"; name="Tarkov Squad Mapper $Version"; body=$no
 if ($PrepareOnly) { return }
 & ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hostsFile" -i $key $Server "mkdir -p /tmp/tarkov-client-publish"
 if ($LASTEXITCODE) { throw 'Staging directory failed' }
-$uploadFiles = @('activate.py', 'TarkovSquadMapper.exe', 'TarkovSquadMapper.exe.sha256', 'release.json', 'releases.json', 'index.html') | ForEach-Object { Join-Path $stage $_ }
+$uploadFiles = @('activate.py', 'TarkovSquadMapper.exe', 'TarkovSquadMapper.exe.sha256', 'TarkovSquadMapper-Setup.exe', 'TarkovSquadMapper-Setup.exe.sha256', 'release.json', 'releases.json', 'index.html') | ForEach-Object { Join-Path $stage $_ }
 & scp -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hostsFile" -i $key @uploadFiles "${Server}:/tmp/tarkov-client-publish/"
 if ($LASTEXITCODE) { throw 'Upload failed' }
 & ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$hostsFile" -i $key $Server "python3 /tmp/tarkov-client-publish/activate.py $Version"

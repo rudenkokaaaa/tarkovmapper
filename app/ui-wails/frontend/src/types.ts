@@ -1,6 +1,8 @@
 // Type definitions for Tarkov Nexus
 
 export interface Config {
+  mapHotkey: string;
+  minimapHotkey: string;
   remoteId: string;
   screenshotDir: string;
   logsDir: string;

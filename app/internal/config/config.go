@@ -13,6 +13,7 @@ import (
 
 // Config represents the application configuration
 type Config struct {
+	MapHotkey                string           `json:"mapHotkey"`
 	MinimapHotkey            string           `json:"minimapHotkey"`
 	RemoteID                 string           `json:"remoteId"`
 	ScreenshotDir            string           `json:"screenshotDir"`
@@ -68,6 +69,7 @@ type PartySettings struct {
 // desktop app does not start integration before the setup wizard finishes.
 func DefaultConfig() *Config {
 	return &Config{
+		MapHotkey:                "Alt+X",
 		MinimapHotkey:            "Alt+M",
 		AutoConnect:              false,
 		AutoProcessExisting:      false,

@@ -335,7 +335,7 @@ export function Dashboard() {
       {/* Secondary actions row */}
       <div className="mb-8 flex items-center gap-3 flex-wrap">
         <Button onClick={() => { ToggleLargeMapWindow().catch((err) => setMapError(String(err))); }} variant="secondary" icon={<MapIcon className="w-4 h-4" />} size="sm">
-          Меню оверлея — Alt+X
+          Меню оверлея
         </Button>
         <Button onClick={handleOpenBrowser} variant="ghost" icon={<GlobeAltIcon className="w-4 h-4" />} size="sm">
           Открыть tarkov.dev в браузере

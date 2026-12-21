@@ -1,4 +1,4 @@
-param([switch]$SkipTests, [switch]$Installer, [string]$Version = "1.0.12")
+param([switch]$SkipTests, [switch]$Installer, [string]$Version = "1.1.0")
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $env:GOPATH = Join-Path $projectRoot 'tools/gopath'
