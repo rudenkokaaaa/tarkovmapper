@@ -1,5 +1,7 @@
 ---
 import '../styles/product.css';
+import '../styles/community.css';
+import '../styles/showcase.css';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -19,7 +21,7 @@ const { title, description } = Astro.props;
   </head>
   <body>
     <a class="skip" href="#main">К содержимому</a>
-    <header class="site-header"><div class="wrap nav"><a class="brand" href="/" aria-label="Tarkov Squad Mapper — главная"><img src="/knight-mark.svg" alt="" /><span>TARKOV<span class="brand-light">/</span>MAPPER</span></a><nav aria-label="Основная навигация"><a href="/#features">Возможности</a><a href="/#how">Как работает</a><a href="/#safety">Безопасность</a></nav><a class="nav-download" href="/download/">Скачать <span aria-hidden="true">↗</span></a></div></header>
+    <header class="site-header"><div class="wrap nav"><a class="brand" href="/" aria-label="Tarkov Squad Mapper — главная"><img src="/knight-mark.svg" alt="" /><span>TARKOV<span class="brand-light">/</span>MAPPER</span></a><nav aria-label="Основная навигация"><a href="/#features">Возможности</a><a href="/#screens">Скриншоты</a><a href="/#how">Как работает</a><a href="/#safety">Безопасность</a></nav><a class="nav-download" href="/download/">Скачать <span aria-hidden="true">↗</span></a></div></header>
     <main id="main"><slot /></main>
     <footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="/"><img src="/knight-mark.svg" alt="" /><span>TARKOV<span class="brand-light">/</span>MAPPER</span></a><p>На основе Tarkov Nexus. Карты и данные — tarkov.dev. Не связан с Battlestate Games.</p><a href="/download/">Загрузка и проверка файла ↗</a></div></footer>
   </body>

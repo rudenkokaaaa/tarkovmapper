@@ -1,0 +1,44 @@
+.real-preview { transform: none; }
+.real-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #56516f;
+  border-radius: 14px;
+  box-shadow: 0 30px 65px #0009, 0 0 0 6px #ffffff08;
+}
+
+.screenshot-section { background: #0d1019; }
+.screenshot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.screenshot-card {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #35374e;
+  border-radius: 14px;
+  background: #171a25;
+}
+.screenshot-card--wide { grid-column: 1 / -1; }
+.screenshot-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1271 / 825;
+  object-fit: contain;
+  background: #0c1521;
+}
+.screenshot-card--wide img { max-height: 580px; }
+.screenshot-card--minimap img { padding: 18px; object-fit: contain; }
+.screenshot-card figcaption {
+  padding: 15px 20px;
+  border-top: 1px solid #ffffff14;
+  color: #d7d9e8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .screenshot-grid { grid-template-columns: 1fr; gap: 14px; }
+  .screenshot-card--wide { grid-column: auto; }
+  .real-preview { margin-top: 26px; }
+}

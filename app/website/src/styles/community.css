@@ -1,0 +1,44 @@
+.community-section {
+  padding-block: 70px;
+  background: #10131b;
+  border-block: 1px solid #ffffff12;
+}
+
+.community-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 35px;
+  padding: clamp(26px, 4vw, 46px);
+  border: 1px solid #53598e;
+  border-radius: 16px;
+  background: radial-gradient(circle at 100% 0, #5865f240, transparent 45%), #171b2b;
+}
+
+.community-card h2 {
+  margin: 12px 0;
+  font-size: clamp(28px, 3vw, 42px);
+}
+
+.community-card p {
+  max-width: 600px;
+  color: #aeb1c5;
+  font-size: 14px;
+}
+
+.discord-button {
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+  background: #5865f2;
+  color: white;
+  white-space: nowrap;
+}
+
+.discord-button:hover { background: #7280ff; }
+.discord-button svg { width: 23px; height: 23px; }
+
+@media (max-width: 700px) {
+  .community-card { flex-direction: column; align-items: flex-start; }
+  .discord-button { width: 100%; }
+}

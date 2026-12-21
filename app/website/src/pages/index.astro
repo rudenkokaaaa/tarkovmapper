@@ -10,8 +10,40 @@ import ProductLayout from '../layouts/ProductLayout.astro';
       <div class="actions"><a class="button primary" href="/download/">Скачать для Windows <span>↗</span></a><a class="button ghost" href="#how">Как это работает <span>↓</span></a></div>
       <div class="hero-facts"><span><b>01</b> Скриншот</span><span><b>02</b> Координаты</span><span><b>03</b> Карта отряда</span></div>
     </div>
-    <div class="visual" role="img" aria-label="Пример карты с отметками отряда">
-      <div class="visual-glow"></div><div class="preview-window"><div class="preview-top"><span class="top-brand"><img src="/knight-mark.svg" alt="" /> TARKOV / MAPPER</span><span class="top-status"><i></i> РЕЙД АКТИВЕН</span></div><div class="preview-body"><div class="preview-rail"><span>КАРТА</span><strong>Таможня</strong><small>Ваш отряд · 3 участника</small><div class="rail-rule"></div><p><i class="pin self"></i> Вы <b>Сейчас</b></p><p><i class="pin team"></i> Knight <b>12 сек</b></p><p><i class="pin team alt"></i> Teammate <b>23 сек</b></p></div><div class="map"><div class="gridlines"></div><div class="map-road road-one"></div><div class="map-road road-two"></div><div class="map-block block-one"></div><div class="map-block block-two"></div><div class="map-block block-three"></div><span class="map-label label-one">СКЛАДЫ</span><span class="map-label label-two">МОСТ</span><span class="map-label label-three">БЛОКПОСТ</span><span class="map-marker marker-self"><i></i> Вы</span><span class="map-marker marker-team"><i></i> Knight</span><span class="map-marker marker-third"><i></i> Teammate</span><div class="map-crosshair"></div></div></div><div class="preview-bottom"><span>ЛОКАЛЬНАЯ КАРТА</span><span>Позиция после скриншота</span></div></div><div class="float-chip"><span class="chip-icon">↗</span><span><b>Позиция обновлена</b><small>По имени скриншота</small></span></div>
+    <div class="visual real-preview">
+      <img src="/screens/overlay-map.png" width="1256" height="815" alt="Реальный интерфейс Tarkov Squad Mapper: карта Таможни с выходами и маршрутом" fetchpriority="high" decoding="async" />
+    </div>
+  </section>
+
+  <section class="section screenshot-section" id="screens" aria-labelledby="screens-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="kicker">СКРИНШОТЫ ПРИЛОЖЕНИЯ</span>
+        <h2 id="screens-title">Так выглядит Mapper в работе.</h2>
+        <p>Настоящие экраны приложения: карта, метки, совместный рейд, задания и мини-карта.</p>
+      </div>
+      <div class="screenshot-grid">
+        <figure class="screenshot-card screenshot-card--wide">
+          <img src="/screens/overlay-map-detail.png" width="1271" height="825" alt="Интерактивная карта Таможни с выходами, метками и инструментами маршрута" loading="lazy" decoding="async" />
+          <figcaption>Карта и маршруты</figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="/screens/overlay-markers.png" width="1266" height="830" alt="Настройки отметок на карте: выходы, переходы, боссы, контейнеры и другие категории" loading="lazy" decoding="async" />
+          <figcaption>Отметки на карте</figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="/screens/shared-raid.png" width="1269" height="823" alt="Экран совместного рейда с локациями, участниками и целями" loading="lazy" decoding="async" />
+          <figcaption>Совместный рейд</figcaption>
+        </figure>
+        <figure class="screenshot-card">
+          <img src="/screens/quest-helper.png" width="1271" height="822" alt="Помощник по заданиям со списком торговцев, целями и русскоязычной инструкцией" loading="lazy" decoding="async" />
+          <figcaption>Помощник по заданиям</figcaption>
+        </figure>
+        <figure class="screenshot-card screenshot-card--minimap">
+          <img src="/screens/minimap.png" width="345" height="357" alt="Компактная круглая мини-карта с точками и названиями мест" loading="lazy" decoding="async" />
+          <figcaption>Мини-карта</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -20,6 +52,20 @@ import ProductLayout from '../layouts/ProductLayout.astro';
   <section id="how" class="section how-section"><div class="wrap how-layout"><div><span class="kicker">КАК РАБОТАЕТ</span><h2>Игра сохраняет данные.<br />Программа их читает.</h2><p class="section-copy">При создании скриншота игра записывает координаты в его имя. Mapper считывает имя файла, а по игровому журналу определяет локацию. Затем показывает точку на своей карте.</p><a class="text-link" href="/download/#guide">Инструкция по запуску <span>↗</span></a></div><div class="flow"><div class="flow-row"><span class="flow-index">01</span><span class="flow-glyph">▧</span><div><b>Скриншот в игре</b><small>Обычная клавиша снимка экрана</small></div></div><div class="flow-line"></div><div class="flow-row"><span class="flow-index">02</span><span class="flow-glyph">⌁</span><div><b>Имя файла и журнал</b><small>Чтение локальных данных Windows</small></div></div><div class="flow-line"></div><div class="flow-row"><span class="flow-index">03</span><span class="flow-glyph">⌖</span><div><b>Метка на карте</b><small>Передача группе только с вашего разрешения</small></div></div></div></div></section>
 
   <section id="safety" class="section safety-section"><div class="wrap safety-layout"><div class="safety-mark"><img src="/knight-mark.svg" alt="" /><span>ПРОЗРАЧНЫЙ ПРИНЦИП РАБОТЫ</span></div><div><span class="kicker">БЕЗОПАСНОСТЬ</span><h2>Игра остаётся<br />нетронутой.</h2><p>Mapper не читает память процесса, не внедряет код и не изменяет файлы игры. Он работает с уже сохранёнными скриншотами и журналами. Скриншоты остаются на вашем компьютере.</p><div class="safety-points"><span>✓ Без внедрения в процесс</span><span>✓ Без чтения памяти</span><span>✓ Без правки файлов игры</span></div><p class="fineprint">Такой способ работы снижает риск вмешательства в игру, но не даёт гарантии от блокировки: правила и решения античита определяет разработчик игры.</p></div></div></section>
+
+  <section class="section community-section" id="community" aria-labelledby="community-title">
+    <div class="wrap community-card">
+      <div>
+        <span class="kicker">СООБЩЕСТВО</span>
+        <h2 id="community-title">Играйте и обсуждайте вместе.</h2>
+        <p>Присоединяйтесь к нашему Discord-серверу: делитесь маршрутами, задавайте вопросы и следите за новостями Tarkov Squad Mapper.</p>
+      </div>
+      <a class="button discord-button" href="https://discord.gg/usVaDBzqg9" target="_blank" rel="noopener noreferrer" aria-label="Присоединиться к Discord-серверу Tarkov Squad Mapper (откроется в новой вкладке)">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M19.73 5.17a18.7 18.7 0 0 0-4.68-1.46l-.57 1.17a17.4 17.4 0 0 0-4.96 0l-.57-1.17a18.7 18.7 0 0 0-4.68 1.46C1.31 9.55.51 13.82.91 18.04a18.7 18.7 0 0 0 5.74 2.92l1.23-2.02c-.67-.25-1.32-.55-1.94-.9l.48-.38c3.74 1.75 7.93 1.75 11.63 0l.48.38c-.62.35-1.27.65-1.94.9l1.23 2.02a18.7 18.7 0 0 0 5.74-2.92c.47-4.89-.8-9.12-3.83-12.87ZM8.31 15.43c-1.1 0-2.01-1.01-2.01-2.25 0-1.24.9-2.25 2.01-2.25 1.13 0 2.03 1.02 2.01 2.25.01 1.24-.88 2.25-2.01 2.25Zm7.38 0c-1.1 0-2.01-1.01-2.01-2.25 0-1.24.9-2.25 2.01-2.25 1.13 0 2.03 1.02 2.01 2.25 0 1.24-.88 2.25-2.01 2.25Z"/></svg>
+        <span>Вступить в Discord</span><span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </section>
 
   <section class="section final-cta"><div class="wrap cta-box"><div><span class="kicker">ГОТОВЫ К РЕЙДУ?</span><h2>Карта отряда — в двух шагах.</h2><p>Скачайте установщик, настройте папки и создайте первый скриншот.</p></div><a class="button primary" href="/download/">Перейти к загрузке <span>↗</span></a></div></section>
 </ProductLayout>
